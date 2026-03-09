@@ -32,10 +32,16 @@
         const { useState, useRef, useEffect } = React;
 
         function App() {
+            // Core UI States
             const [activeModal, setActiveModal] = useState(null);
             const [chatHistory, setChatHistory] = useState([]);
             const [isAiLoading, setIsAiLoading] = useState(false);
             const [promptInput, setPromptInput] = useState("");
+            
+            // New Welcome Screen States
+            const [showWelcome, setShowWelcome] = useState(true);
+            const [currentTask, setCurrentTask] = useState(null);
+            const [dailyQuote, setDailyQuote] = useState("");
             
             // State for Reminders
             const [notificationsEnabled, setNotificationsEnabled] = useState(false);
@@ -65,6 +71,56 @@
                 Thu: { 4: gClass, 6: selfStudy, 7: selfStudy, 8: restSlot, 9: btechProj, 10: restSlot, 12: btechProj, 13: selfStudy, 14: restSlot, 15: btechProj },
                 Fri: { 3: cClass, 6: btechProj, 7: restSlot, 8: selfStudy, 9: selfStudy, 10: restSlot, 12: restSlot, 13: btechProj, 14: btechProj, 15: restSlot }
             };
+
+            // Setup Welcome Modal Info on Initial Load
+            useEffect(() => {
+                const quotes = [
+                    "The secret of getting ahead is getting started. – Mark Twain",
+                    "It always seems impossible until it's done. – Nelson Mandela",
+                    "Don't watch the clock; do what it does. Keep going. – Sam Levenson",
+                    "Future you will thank you for the hard work you put in today.",
+                    "Focus on being productive instead of busy.",
+                    "Small disciplined steps every day lead to massive results."
+                ];
+                setDailyQuote(quotes[Math.floor(Math.random() * quotes.length)]);
+
+                const now = new Date();
+                const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+                const currentDayName = dayNames[now.getDay()];
+                const hour = now.getHours();
+
+                let taskInfo = { title: "Free Time", icon: "fa-solid fa-mug-hot", badgeClass: "bg-slate-100 text-slate-600 border-slate-200", iconColor: "text-slate-500", desc: "You have no scheduled tasks right now." };
+                
+                if (["Sat", "Sun"].includes(currentDayName)) {
+                    taskInfo = { title: "Weekend", icon: "fa-solid fa-couch", badgeClass: "bg-blue-50 text-blue-600 border-blue-200", iconColor: "text-blue-500", desc: "Enjoy your weekend off!" };
+                } else if (hour >= 8 && hour <= 23) {
+                    const currentSlotIndex = hour - 8; // Since array starts at 08:00
+                    
+                    if (currentSlotIndex === 5) {
+                        taskInfo = { title: "Lunch Break", icon: "fa-solid fa-mug-hot", badgeClass: "bg-amber-50 text-amber-700 border-amber-200", iconColor: "text-amber-500", desc: "Time to eat and recharge your brain." };
+                    } else if (currentSlotIndex === 11) {
+                        taskInfo = { title: "Dinner Break", icon: "fa-solid fa-utensils", badgeClass: "bg-amber-50 text-amber-700 border-amber-200", iconColor: "text-amber-500", desc: "Time to eat and wind down." };
+                    } else {
+                        const dayData = scheduleData[currentDayName];
+                        const slotData = dayData ? dayData[currentSlotIndex] : null;
+                        
+                        if (slotData) {
+                            const textColorMatch = slotData.color.match(/text-[a-z]+-[0-9]+/);
+                            taskInfo = { 
+                                title: slotData.title, 
+                                icon: slotData.icon, 
+                                badgeClass: slotData.color, 
+                                iconColor: textColorMatch ? textColorMatch[0] : "text-slate-700",
+                                desc: `Currently scheduled for this hour.` 
+                            };
+                        }
+                    }
+                } else {
+                     taskInfo = { title: "Rest Hours", icon: "fa-solid fa-bed", badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200", iconColor: "text-indigo-500", desc: "It's outside your normal schedule. Get some rest!" };
+                }
+                
+                setCurrentTask(taskInfo);
+            }, []);
 
             useEffect(() => {
                 chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -241,6 +297,44 @@
 
             return (
                 <div className="min-h-screen p-4 md:p-8 relative">
+                    
+                    {/* Welcome Modal Screen */}
+                    {showWelcome && currentTask && (
+                        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-md animate-in fade-in duration-300">
+                            <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200 text-center animate-in zoom-in-95 duration-300 relative">
+                                
+                                <button onClick={() => setShowWelcome(false)} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 z-10 bg-white/50 rounded-full p-2 backdrop-blur-sm transition-colors">
+                                    <i className="fa-solid fa-xmark text-xl"></i>
+                                </button>
+
+                                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-8 pt-10">
+                                    <div className="w-24 h-24 mx-auto bg-white rounded-full shadow-md flex items-center justify-center mb-6 border border-slate-100">
+                                        <i className={`${currentTask.icon} text-4xl ${currentTask.iconColor}`}></i>
+                                    </div>
+                                    <h2 className="text-sm font-bold tracking-widest text-slate-400 uppercase mb-2">Current Status</h2>
+                                    <div className={`inline-block px-5 py-2.5 rounded-xl shadow-sm border mb-3 ${currentTask.badgeClass}`}>
+                                        <p className="font-extrabold text-xl">{currentTask.title}</p>
+                                    </div>
+                                    <p className="text-sm text-slate-500 font-medium">{currentTask.desc}</p>
+                                </div>
+                                
+                                <div className="p-8 bg-white">
+                                    <div className="mb-8 relative">
+                                        <i className="fa-solid fa-quote-left text-4xl text-slate-100 absolute -top-4 -left-2"></i>
+                                        <p className="text-slate-600 font-medium relative z-10 italic px-4 leading-relaxed">"{dailyQuote}"</p>
+                                    </div>
+                                    
+                                    <button 
+                                        onClick={() => setShowWelcome(false)}
+                                        className="w-full py-3.5 bg-slate-900 hover:bg-blue-600 text-white font-bold rounded-xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 group"
+                                    >
+                                        Let's Go <i className="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
                     <div className="max-w-[1400px] mx-auto">
                         <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-6">
                             <div>
